@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NIGHT CITY ARCHIVES // WRITABLE V3.1</title>
+    <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    
+    <style>
+        /* ========================
+           1. CORE SYSTEM 
+           ======================== */
+        :root {
+            --cp-yellow: #FCEE0A;
+            --cp-blue: #00F0FF;
+            --cp-red: #FF003C;
+            --cp-green: #39ff14; /* 新增：NPC/Player区分色 */
+            --cp-black: #050505;
+            --cp-dark: #121212;
+            --font-main: 'Rajdhani', sans-serif;
+            --font-mono: 'Share Tech Mono', monospace;
+        }
+
+        * { box-sizing: border-box; outline: none; }
+
+        body {
+            background-color: var(--cp-black);
+            color: var(--cp-yellow);
+            font-family: var(--font-main);
+            margin: 0;
+            padding-bottom: 100px;
+            font-size: 18px;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: 
+                linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%),
+                linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+            background-size: 100% 2px, 6px 100%;
+            pointer-events: none;
+            z-index: 999;
+        }
+
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: var(--cp-dark); }
+        ::-webkit-scrollbar-thumb { background: var(--cp-red); }
+
+        .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+
+        /* ========================
+           2. INPUT FORMS 
+           ======================== */
+        .input-terminal {
+            background: rgba(0, 240, 255, 0.05);
+            border: 1px dashed var(--cp-blue);
+            padding: 20px;
+            margin-bottom: 30px;
+            margin-top: 10px;
+            display: none;
+        }
+        .input-terminal.show { display: block; animation: slideDown 0.3s ease; }
+
+        @keyframes slideDown { from{opacity:0; transform: translateY(-10px);} to{opacity:1; transform:translateY(0);} }
+
+        .form-group { margin-bottom: 15px; }
+        
+        label {
+            display: block;
+            font-family: var(--font-mono);
+            color: var(--cp-blue);
+            margin-bottom: 5px;
+            font-size: 0.9rem;
+        }
+
+        input, textarea, select {
+            width: 100%;
+            background: #000;
+            border: none;
+            border-bottom: 2px solid #333;
+            color: #fff;
+            padding: 10px;
+            font-family: var(--font-main);
+            font-size: 1rem;
+            transition: 0.3s;
+        }
+
+        input:focus, textarea:focus, select:focus {
+            border-bottom-color: var(--cp-yellow);
+            background: #111;
+        }
+
+        .btn-action {
+            background: var(--cp-yellow);
+            color: #000;
+            border: none;
+            padding: 10px 20px;
+            font-weight: bold;
+            cursor: pointer;
+            text-transform: uppercase;
+            clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+            margin-right: 10px;
+        }
+        .btn-action:hover { background: #fff; }
+        
+        .btn-toggle-input {
+            background: transparent;
+            border: 1px solid var(--cp-blue);
+            color: var(--cp-blue);
+            padding: 5px 15px;
+            cursor: pointer;
+            font-family: var(--font-mono);
+            font-size: 0.9rem;
+            margin-bottom: 10px;
+        }
+        .btn-toggle-input:hover { background: var(--cp-blue); color: #000; }
+
+        .btn-delete {
+            background: transparent;
+            color: #555;
+            border: 1px solid #333;
+            font-size: 0.7rem;
+            padding: 2px 8px;
+            cursor: pointer;
+            margin-left: 10px;
+            float: right;
+        }
+        .btn-delete:hover { color: var(--cp-red); border-color: var(--cp-red); }
+
+        /* ========================
+           3. UI COMPONENTS 
+           ======================== */
+        header {
+            border-bottom: 2px solid var(--cp-red);
+            padding-bottom: 20px; margin-bottom: 40px;
+            display: flex; justify-content: space-between; align-items: flex-end;
+        }
+        h1 { font-family: var(--font-mono); font-size: 3rem; margin: 0; text-transform: uppercase; letter-spacing: -2px;
+            text-shadow: 2px 2px 0 var(--cp-blue);}
+
+        .nav-deck { display: flex; gap: 15px; margin-bottom: 30px; flex-wrap: wrap; }
+        .nav-btn {
+            background: transparent;
+            border: 1px solid var(--cp-yellow); color: var(--cp-yellow);
+            padding: 10px 20px; font-weight: 700; font-size: 1.1rem; cursor: pointer;
+            clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+            flex-grow: 1;
+        }
+        .nav-btn.active, .nav-btn:hover { background: var(--cp-yellow); color: var(--cp-black); }
+
+        .section-view { display: none; }
+        .section-view.active { display: block; }
+
+        /* Gigs Styles */
+        .log-entry { border: 1px solid #333; margin-bottom: 10px; background: #0e0e0e; }
+        .log-header { padding: 15px; cursor: pointer; display: flex; justify-content: space-between; background: linear-gradient(90deg, transparent, rgba(252,238,10,0.05)); }
+        .log-body { padding: 20px; color: #aaa; border-top: 1px solid #333; display: none; font-family: var(--font-mono); }
+        .status-badge { font-size: 0.8rem; padding: 2px 8px; background: var(--cp-blue); color: #000; font-weight: bold; }
+        .status-badge.completed { background: #333; color: #777; text-decoration: line-through; }
+        .status-badge.danger { background: var(--cp-yellow); color: #000; }
+        .status-badge.failed { background: var(--cp-red); color: #fff; border: 1px solid #fff; }
+
+        /* Character Styles */
+        .char-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 30px; }
+        .char-card { 
+            background: var(--cp-dark);
+            border-left: 4px solid var(--cp-yellow); 
+            padding: 20px; 
+            position: relative; 
+            clip-path: polygon(0 0, 100% 0, 100% calc(100% - 30px), calc(100% - 30px) 100%, 0 100%);
+        }
+        
+        .char-img-box {
+            width: 100%;
+            height: 200px;
+            background: #000;
+            margin-bottom: 15px;
+            overflow: hidden;
+            border: 1px solid #333;
+            position: relative; /* Base for overlays */
+        }
+        
+        .char-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: all 0.5s ease;
+            object-position: center;
+        }
+
+        /* Character Overlays */
+        .btn-type-toggle {
+            position: absolute;
+            top: 0; left: 0;
+            z-index: 20;
+            border: none;
+            padding: 5px 10px;
+            font-family: var(--font-mono);
+            font-weight: bold;
+            font-size: 0.8rem;
+            cursor: pointer;
+            clip-path: polygon(0 0, 100% 0, 100% 70%, 85% 100%, 0 100%);
+        }
+        .type-pc { background: var(--cp-yellow); color: #000; }
+        .type-pc:hover { background: #fff; }
+        .type-npc { background: var(--cp-blue); color: #000; }
+        .type-npc:hover { background: #fff; }
+
+        .faction-badge {
+            position: absolute;
+            bottom: 5px; right: 5px;
+            width: 50px; height: 50px;
+            z-index: 20;
+            border-radius: 50%;
+            border: 2px solid #fff;
+            background: #000;
+            object-fit: cover;
+            box-shadow: 0 0 10px rgba(0,0,0,0.8);
+        }
+
+        .filter-online { filter: none; }
+        .filter-offline { filter: grayscale(100%) brightness(0.4); }
+        .filter-dead { filter: grayscale(100%) contrast(1.2) sepia(100%) hue-rotate(-50deg); opacity: 0.6; }
+
+        .status-controls { display: flex; gap: 5px; margin-bottom: 15px; justify-content: center; }
+        .btn-status { background: #000; border: 1px solid #444; color: #666; font-size: 0.7rem; cursor: pointer; padding: 4px 8px; font-family: var(--font-mono); }
+        .btn-status:hover { color: #fff; border-color: #fff; }
+        .btn-status.active-online { border-color: var(--cp-blue); color: var(--cp-blue); box-shadow: 0 0 5px var(--cp-blue); }
+        .btn-status.active-offline { border-color: #888; color: #aaa; background: #222; }
+        .btn-status.active-dead { border-color: var(--cp-red); color: var(--cp-red); text-decoration: line-through; }
+
+        .info-block { background: rgba(255,255,255,0.05); padding: 10px; margin-bottom: 10px; font-family: var(--font-mono); font-size: 0.9rem; }
+        .info-label { color: var(--cp-blue); font-size: 0.8rem; display: block; margin-bottom: 3px;}
+
+        /* News Styles (MODIFIED) */
+        .news-container { display: flex; flex-direction: column; gap: 20px; }
+        .news-card {
+            background: #000;
+            border: 1px solid #333;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+        .news-date-overlay {
+            position: absolute; bottom: 0; left: 0;
+            background: var(--cp-red); color: #fff;
+            font-size: 0.8rem; padding: 5px 10px;
+            font-family: var(--font-mono);
+            z-index: 10;
+        }
+        .news-img {
+            width: 100%;
+            height: auto; /* Changed: Auto height to show full image */
+            min-height: 200px; /* Minimum height */
+            object-fit: contain; /* Changed: Show full image, don't crop */
+            background: #000;
+        }
+        /* Hidden content as requested */
+        .news-content { display: none; } 
+
+        /* Timeline Styles */
+        .timeline { position: relative; padding-left: 50px; }
+        .timeline::before { content: ''; position: absolute; left: 19px; top: 0; bottom: 0; width: 2px; background: var(--cp-blue); }
+        .event-node { margin-bottom: 40px; position: relative; background: rgba(20,20,20,0.8); border: 1px solid #333; padding: 20px; }
+        .event-node::before { content: ''; position: absolute; left: -36px; top: 20px; width: 10px; height: 10px; background: var(--cp-yellow); transform: rotate(45deg); box-shadow: 0 0 5px var(--cp-yellow); }
+        .event-date { color: var(--cp-red); font-family: var(--font-mono); font-size: 0.9rem; margin-bottom: 5px; }
+
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <div>
+            <div style="font-size: 0.8rem; color: var(--cp-red);">NETWATCH_PROTOCOL // DB_WRITABLE_V3.1</div>
+            <h1>ARCHIVES_V3.1</h1>
+        </div>
+        <div style="text-align: right; font-family: var(--font-mono); color: var(--cp-blue);">
+            STORAGE: <span id="storage-status">LOCAL_MOUNTED</span><br>
+            USER: ADMIN
+        </div>
+    </header>
+
+    <nav class="nav-deck">
+        <button class="nav-btn active" onclick="switchTab('dashboard')">GIGS / LOGS</button>
+        <button class="nav-btn" onclick="switchTab('characters')">EDGERUNNERS</button>
+        <button class="nav-btn" onclick="switchTab('news')">NCT NEWS</button>
+        <button class="nav-btn" onclick="switchTab('timeline')">TIMELINE</button>
+    </nav>
+
+    <section id="dashboard" class="section-view active">
+        <button class="btn-toggle-input" onclick="toggleInput('input-gig')">[+] NEW ENTRY</button>
+        
+        <div id="input-gig" class="input-terminal">
+            <div class="form-group">
+                <label>MISSION NAME</label>
+                <input type="text" id="gig-title" placeholder="e.g. The Rescue">
+            </div>
+            <div class="form-group">
+                <label>STATUS</label>
+                <select id="gig-status">
+                    <option value="ACTIVE">ACTIVE</option>
+                    <option value="DANGER">DANGER</option>
+                    <option value="FAILED">FAILED</option>
+                    <option value="COMPLETED">COMPLETED</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label>EVIDENCE / IMAGE URL (Optional)</label>
+                <input type="text" id="gig-img" placeholder="https://...">
+            </div>
+
+            <div class="form-group">
+                <label>DETAILS</label>
+                <textarea id="gig-desc" rows="3" placeholder="Mission details..."></textarea>
+            </div>
+            <button class="btn-action" onclick="addGig()">UPLOAD DATA</button>
+        </div>
+
+        <h2 style="margin-top:20px;">>> MISSION LOGS</h2>
+        <div id="gigs-container"></div>
+    </section>
+
+    <section id="characters" class="section-view">
+        <button class="btn-toggle-input" onclick="toggleInput('input-char')">[+] NEW EDGERUNNER</button>
+
+        <div id="input-char" class="input-terminal">
+            <div class="form-group" style="display:flex; gap:20px;">
+                <div style="flex:2">
+                    <label>NAME / HANDLE</label>
+                    <input type="text" id="char-name" placeholder="e.g. Johnny Silverhand">
+                </div>
+                <div style="flex:1">
+                    <label>TYPE</label>
+                    <select id="char-type">
+                        <option value="PC">PLAYER</option>
+                        <option value="NPC">NPC</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>ROLE & CLASS</label>
+                <input type="text" id="char-role" placeholder="e.g. Rockerboy">
+            </div>
+            <div class="form-group" style="display:flex; gap:20px;">
+                <div style="flex:1">
+                    <label>STATISTICS (ATTRS)</label>
+                    <input type="text" id="char-stats" placeholder="e.g. REF:8 / TECH:6">
+                </div>
+                <div style="flex:1">
+                    <label>SKILLS</label>
+                    <input type="text" id="char-skills" placeholder="e.g. Handguns +5">
+                </div>
+            </div>
+            
+            <div class="form-group" style="display:flex; gap:20px;">
+                <div style="flex:2">
+                    <label>IMAGE URL (Optional)</label>
+                    <input type="text" id="char-img" placeholder="https://...">
+                </div>
+                <div style="flex:1">
+                    <label>IMAGE FOCUS</label>
+                    <select id="char-img-focus">
+                        <option value="top">TOP (Head)</option>
+                        <option value="center" selected>CENTER</option>
+                        <option value="bottom">BOTTOM</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>FACTION LOGO URL (Bottom Right Overlay)</label>
+                <input type="text" id="char-faction" placeholder="https://... (PNG/Transparent ideal)">
+            </div>
+
+            <div class="form-group">
+                <label>NOTES</label>
+                <textarea id="char-desc" rows="2" placeholder="Cyberware info..."></textarea>
+            </div>
+            <button class="btn-action" onclick="addChar()">REGISTER ID</button>
+        </div>
+
+        <div id="chars-container" class="char-grid"></div>
+    </section>
+
+    <section id="news" class="section-view">
+        <button class="btn-toggle-input" onclick="toggleInput('input-news')">[+] BROADCAST NEWS</button>
+
+        <div id="input-news" class="input-terminal">
+            <div class="form-group">
+                <label>TIMESTAMP (YYYY.MM.DD)</label>
+                <input type="text" id="news-date" placeholder="e.g. 2077.08.20">
+            </div>
+            <div class="form-group">
+                <label>INTERNAL REFERENCE (Not Displayed)</label>
+                <input type="text" id="news-title" placeholder="Admin Note...">
+            </div>
+            <div class="form-group">
+                <label>IMAGE URL</label>
+                <input type="text" id="news-img" placeholder="https://...">
+            </div>
+            <button class="btn-action" onclick="addNews()">PUBLISH</button>
+        </div>
+
+        <div id="news-container" class="news-container"></div>
+    </section>
+
+    <section id="timeline" class="section-view">
+        <button class="btn-toggle-input" onclick="toggleInput('input-time')">[+] ADD EVENT</button>
+
+        <div id="input-time" class="input-terminal">
+            <div class="form-group">
+                <label>DATE / TIME</label>
+                <input type="text" id="time-date" placeholder="e.g. 2077.08.20">
+            </div>
+            <div class="form-group">
+                <label>EVENT TITLE</label>
+                <input type="text" id="time-title" placeholder="What happened?">
+            </div>
+            <div class="form-group">
+                <label>DESCRIPTION / CONSEQUENCE</label>
+                <textarea id="time-desc" rows="3"></textarea>
+            </div>
+            <button class="btn-action" onclick="addEvent()">LOG EVENT</button>
+        </div>
+
+        <div class="timeline" id="timeline-container"></div>
+    </section>
+
+</div>
+
+<script>
+    // ================= DATA CORE =================
+
+    const DB_KEY = 'cp2077_trpg_db_v3_1';
+    
+    const PLACEHOLDER_IMG = "https://placehold.co/400x300/121212/FCEE0A?text=NO+IMAGE";
+
+    // 初始默认数据
+    const defaultData = {
+        gigs: [
+            { id: 1, title: 'The Heist', status: 'FAILED', desc: 'Infiltrate Konpeki Plaza. Mission Critical Failure. Jackie KIA.', img: 'https://static.wikia.nocookie.net/cyberpunk/images/6/64/Konpeki_Plaza_infobox_CP2077.png' },
+            { id: 2, title: 'Paying Debts', status: 'COMPLETED', desc: 'Paid Viktor 21,000 eddies.', img: '' }
+        ],
+        chars: [
+            { 
+                id: 1, 
+                name: 'V', 
+                type: 'PC',
+                role: 'Solo / Netrunner', 
+                stats: 'BODY:6 / REF:8 / INT:7',
+                skills: 'Hacking, Blades, Stealth',
+                img: 'https://i.pinimg.com/736x/87/03/48/8703487f8670566373b526d52678096f.jpg',
+                imgFocus: 'top', 
+                factionLogo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/f6/Cyberpunk_2077_logo.svg/2560px-Cyberpunk_2077_logo.svg.png',
+                imgStatus: 'online', 
+                desc: 'Possessed by a biochip construct.' 
+            }
+        ],
+        news: [
+            {
+                date: '2077.11.15',
+                title: 'ARASAKA', // Hidden
+                img: 'https://cdn.wccftech.com/wp-content/uploads/2020/06/Cyberpunk-2077-Arasaka-Waterfront.jpg',
+            },
+            {
+                date: '2077.10.01',
+                title: 'ACID RAIN', // Hidden
+                img: 'https://static1.srcdn.com/wordpress/wp-content/uploads/2020/11/Cyberpunk-2077-Acid-Rain.jpg',
+            }
+        ],
+        timeline: [
+            { id: 1, date: '2077.04.12', title: 'Start of the Path', desc: 'Met Jackie Welles during a smuggling run.' }
+        ]
+    };
+
+    function loadDB() {
+        const str = localStorage.getItem(DB_KEY);
+        if (!str) {
+            localStorage.setItem(DB_KEY, JSON.stringify(defaultData));
+            return defaultData;
+        }
+        return JSON.parse(str);
+    }
+
+    function saveDB(data) {
+        localStorage.setItem(DB_KEY, JSON.stringify(data));
+        renderAll();
+    }
+
+    let db = loadDB();
+
+    // ================= RENDER ENGINES =================
+
+    function renderAll() {
+        renderGigs();
+        renderChars();
+        renderNews();
+        renderTimeline();
+    }
+
+    function renderGigs() {
+        const container = document.getElementById('gigs-container');
+        container.innerHTML = '';
+        db.gigs.forEach((gig, index) => {
+            let statusClass = '';
+            if(gig.status === 'DANGER') statusClass = 'danger';
+            else if(gig.status === 'COMPLETED') statusClass = 'completed';
+            else if(gig.status === 'FAILED') statusClass = 'failed';
+            
+            // MODIFIED: Check for image
+            const imgHtml = gig.img ? `<div style="margin-top:10px;"><img src="${gig.img}" style="max-width:100%; border:1px solid var(--cp-yellow);"></div>` : '';
+
+            const html = `
+                <div class="log-entry">
+                    <div class="log-header" onclick="toggleLog(this)">
+                        <span>${gig.title}</span>
+                        <div>
+                            <span class="status-badge ${statusClass}">${gig.status}</span>
+                            <button class="btn-delete" onclick="deleteItem('gigs', ${index}); event.stopPropagation();">[x]</button>
+                        </div>
+                    </div>
+                    <div class="log-body">
+                        <p>> ${gig.desc.replace(/\n/g, '<br>')}</p>
+                        ${imgHtml}
+                    </div>
+                </div>
+            `;
+            container.innerHTML += html;
+        });
+    }
+
+    function renderChars() {
+        const container = document.getElementById('chars-container');
+        container.innerHTML = '';
+        
+        db.chars.forEach((char, index) => {
+            const displayImg = char.img ? char.img : PLACEHOLDER_IMG;
+            const currentStatus = char.imgStatus || 'online';
+            const imgFocus = char.imgFocus || 'center';
+            
+            // MODIFIED: Type Logic
+            const charType = char.type || 'NPC';
+            const typeClass = charType === 'PC' ? 'type-pc' : 'type-npc';
+            const typeLabel = charType === 'PC' ? 'PLAYER' : 'NPC';
+
+            // MODIFIED: Faction Logic
+            const factionHtml = char.factionLogo ? `<img src="${char.factionLogo}" class="faction-badge">` : '';
+
+            const html = `
+                <div class="char-card">
+                    <button class="btn-delete" style="position:absolute; top:10px; right:10px; z-index:10;" onclick="deleteItem('chars', ${index})">[PURGE]</button>
+                    
+                    <div class="char-img-box">
+                        <button class="btn-type-toggle ${typeClass}" onclick="toggleCharType(${index})">${typeLabel}</button>
+                        
+                        <img src="${displayImg}" class="char-img filter-${currentStatus}" style="object-position: ${imgFocus};" onerror="this.src='${PLACEHOLDER_IMG}'">
+                        
+                        ${factionHtml}
+                    </div>
+
+                    <div class="status-controls">
+                        <button class="btn-status ${currentStatus === 'online' ? 'active-online' : ''}" onclick="setCharStatus(${index}, 'online')">ONLINE</button>
+                        <button class="btn-status ${currentStatus === 'offline' ? 'active-offline' : ''}" onclick="setCharStatus(${index}, 'offline')">OFFLINE</button>
+                        <button class="btn-status ${currentStatus === 'dead' ? 'active-dead' : ''}" onclick="setCharStatus(${index}, 'dead')">DEAD</button>
+                    </div>
+
+                    <h2>${char.name}</h2>
+                    <div style="color:#888; margin-bottom:15px; font-family:var(--font-mono)">CLASS: ${char.role}</div>
+                    
+                    <div class="info-block">
+                        <span class="info-label">STATISTICS</span>
+                        ${char.stats}
+                    </div>
+
+                    <div class="info-block">
+                        <span class="info-label">SKILLS</span>
+                        ${char.skills}
+                    </div>
+
+                    <p style="font-size: 0.9rem; color: #aaa; margin-top:15px; border-top:1px dashed #333; padding-top:10px;">> ${char.desc}</p>
+                </div>
+            `;
+            container.innerHTML += html;
+        });
+    }
+
+    function renderNews() {
+        const container = document.getElementById('news-container');
+        container.innerHTML = '';
+        
+        if(!db.news) db.news = [];
+        // Map with index to delete correctly
+        const mappedNews = db.news.map((item, index) => ({...item, originalIndex: index}));
+        // Sort by date desc
+        mappedNews.sort((a, b) => b.date.localeCompare(a.date));
+
+        mappedNews.forEach((item) => {
+            const displayImg = item.img ? item.img : PLACEHOLDER_IMG;
+            
+            // MODIFIED: Removed H3 title and P desc. Kept Date overlay.
+            const html = `
+                <div class="news-card">
+                    <button class="btn-delete" style="position:absolute; top:10px; right:10px; z-index:11; background:rgba(0,0,0,0.7); color:#fff;" onclick="deleteItem('news', ${item.originalIndex})">[DEL]</button>
+                    
+                    <div class="news-date-overlay">${item.date}</div>
+                    <img src="${displayImg}" class="news-img" onerror="this.src='${PLACEHOLDER_IMG}'">
+                    
+                    </div>
+            `;
+            container.innerHTML += html;
+        });
+    }
+
+    function renderTimeline() {
+        const container = document.getElementById('timeline-container');
+        container.innerHTML = '';
+        db.timeline.forEach((event, index) => {
+            const html = `
+                <div class="event-node">
+                    <button class="btn-delete" style="position:absolute; top:10px; right:10px;" onclick="deleteItem('timeline', ${index})">[x]</button>
+                    <div class="event-date">${event.date}</div>
+                    <h3 style="margin:0 0 10px 0; color:#fff">${event.title}</h3>
+                    <p style="margin:0; color:#aaa;">${event.desc}</p>
+                </div>
+            `;
+            container.innerHTML += html;
+        });
+    }
+
+    // ================= ACTIONS =================
+
+    window.deleteItem = function(type, index) {
+        if(confirm('CONFIRM DELETION? This action cannot be undone.')) {
+            db[type].splice(index, 1);
+            saveDB(db);
+        }
+    };
+
+    window.setCharStatus = function(index, status) {
+        db.chars[index].imgStatus = status;
+        saveDB(db);
+    };
+
+    // NEW: Toggle between PC and NPC
+    window.toggleCharType = function(index) {
+        const current = db.chars[index].type || 'NPC';
+        db.chars[index].type = current === 'PC' ? 'NPC' : 'PC';
+        saveDB(db);
+    };
+
+    window.addGig = function() {
+        const title = document.getElementById('gig-title').value;
+        const status = document.getElementById('gig-status').value;
+        const desc = document.getElementById('gig-desc').value;
+        const img = document.getElementById('gig-img').value; // Get Image
+
+        if(!title) return alert('ERROR: TITLE REQUIRED');
+
+        db.gigs.unshift({ title, status, desc, img });
+        saveDB(db);
+        clearInputs(['gig-title', 'gig-desc', 'gig-img']);
+        toggleInput('input-gig');
+    };
+
+    window.addChar = function() {
+        const name = document.getElementById('char-name').value;
+        const role = document.getElementById('char-role').value;
+        const stats = document.getElementById('char-stats').value;
+        const skills = document.getElementById('char-skills').value;
+        const img = document.getElementById('char-img').value;
+        const imgFocus = document.getElementById('char-img-focus').value;
+        const desc = document.getElementById('char-desc').value;
+        
+        // NEW Inputs
+        const type = document.getElementById('char-type').value;
+        const factionLogo = document.getElementById('char-faction').value;
+
+        if(!name) return alert('ERROR: IDENTITY REQUIRED');
+        db.chars.push({ 
+            name, 
+            type, // Save Type
+            role, 
+            stats: stats || 'N/A', 
+            skills: skills || 'N/A', 
+            img: img, 
+            imgFocus: imgFocus, 
+            factionLogo: factionLogo, // Save Faction
+            imgStatus: 'online', 
+            desc 
+        });
+        saveDB(db);
+        clearInputs(['char-name', 'char-role', 'char-stats', 'char-skills', 'char-img', 'char-desc', 'char-faction']);
+    };
+
+    window.addNews = function() {
+        const date = document.getElementById('news-date').value;
+        const title = document.getElementById('news-title').value;
+        const img = document.getElementById('news-img').value;
+        // removed desc input usage
+
+        if(!img) return alert('ERROR: IMAGE URL REQUIRED FOR BROADCAST');
+        if(!date) return alert('ERROR: DATE REQUIRED');
+
+        if(!db.news) db.news = [];
+        db.news.push({ date, title: title || 'News', img });
+        
+        saveDB(db);
+        clearInputs(['news-date', 'news-title', 'news-img']);
+    };
+
+    window.addEvent = function() {
+        const date = document.getElementById('time-date').value;
+        const title = document.getElementById('time-title').value;
+        const desc = document.getElementById('time-desc').value;
+        if(!title) return alert('ERROR: DATA CORRUPTED (Missing Title)');
+
+        db.timeline.push({ date, title, desc });
+        saveDB(db);
+        clearInputs(['time-date', 'time-title', 'time-desc']);
+    };
+
+    // ================= UTILS =================
+
+    window.switchTab = function(tabId) {
+        document.querySelectorAll('.section-view').forEach(s => s.classList.remove('active'));
+        document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById(tabId).classList.add('active');
+        event.currentTarget.classList.add('active');
+    };
+
+    window.toggleLog = function(header) {
+        const body = header.nextElementSibling;
+        body.style.display = body.style.display === 'block' ? 'none' : 'block';
+    };
+    window.toggleInput = function(id) {
+        const el = document.getElementById(id);
+        if(el.classList.contains('show')) {
+            el.classList.remove('show');
+        } else {
+            el.classList.add('show');
+        }
+    };
+    function clearInputs(ids) {
+        ids.forEach(id => document.getElementById(id).value = '');
+    }
+
+    renderAll();
+</script>
+
+</body>
+</html>
